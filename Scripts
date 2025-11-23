@@ -1,0 +1,241 @@
+-- =====================================================
+-- ROYER_CREATOR SCRIPT PARA DELTA EXECUTOR - ROBLOX
+-- =====================================================
+-- Advertencia: Usa estos scripts bajo tu propia responsabilidad
+-- =====================================================
+
+-- [1] MENÚ GUI BÁSICO
+local ScreenGui = Instance.new("ScreenGui")
+local MainFrame = Instance.new("Frame")
+local Title = Instance.new("TextLabel")
+local SpeedButton = Instance.new("TextButton")
+local JumpButton = Instance.new("TextButton")
+local FlyButton = Instance.new("TextButton")
+local NoClipButton = Instance.new("TextButton")
+local CloseButton = Instance.new("TextButton")
+
+-- Configuración del GUI
+ScreenGui.Parent = game.CoreGui
+ScreenGui.Name = "RoyerCreatorGUI"
+
+-- Frame principal
+MainFrame.Parent = ScreenGui
+MainFrame.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
+MainFrame.BorderSizePixel = 2
+MainFrame.BorderColor3 = Color3.fromRGB(255, 0, 0)
+MainFrame.Position = UDim2.new(0.3, 0, 0.3, 0)
+MainFrame.Size = UDim2.new(0, 300, 0, 400)
+MainFrame.Active = true
+MainFrame.Draggable = true
+
+-- Título
+Title.Parent = MainFrame
+Title.BackgroundColor3 = Color3.fromRGB(255, 0, 0)
+Title.Size = UDim2.new(1, 0, 0, 40)
+Title.Font = Enum.Font.SourceSansBold
+Title.Text = "ROYER_CREATOR"
+Title.TextColor3 = Color3.fromRGB(255, 255, 255)
+Title.TextSize = 20
+
+-- [2] FUNCIONES PRINCIPALES
+
+local player = game.Players.LocalPlayer
+local character = player.Character or player.CharacterAdded:Wait()
+local humanoid = character:WaitForChild("Humanoid")
+local rootPart = character:WaitForChild("HumanoidRootPart")
+
+-- Variables de estado
+local flying = false
+local noclipping = false
+local speedEnabled = false
+local originalWalkSpeed = humanoid.WalkSpeed
+
+-- Función de velocidad aumentada
+local function toggleSpeed()
+    speedEnabled = not speedEnabled
+    if speedEnabled then
+        humanoid.WalkSpeed = 100
+        SpeedButton.Text = "Speed: ON"
+        SpeedButton.BackgroundColor3 = Color3.fromRGB(0, 255, 0)
+    else
+        humanoid.WalkSpeed = originalWalkSpeed
+        SpeedButton.Text = "Speed: OFF"
+        SpeedButton.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
+    end
+end
+
+-- Función de salto aumentado
+local function toggleJump()
+    if humanoid.JumpPower == 50 then
+        humanoid.JumpPower = 150
+        JumpButton.Text = "Jump: ON"
+        JumpButton.BackgroundColor3 = Color3.fromRGB(0, 255, 0)
+    else
+        humanoid.JumpPower = 50
+        JumpButton.Text = "Jump: OFF"
+        JumpButton.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
+    end
+end
+
+-- Función de vuelo
+local function toggleFly()
+    flying = not flying
+    if flying then
+        FlyButton.Text = "Fly: ON"
+        FlyButton.BackgroundColor3 = Color3.fromRGB(0, 255, 0)
+        
+        local bodyVelocity = Instance.new("BodyVelocity")
+        bodyVelocity.Name = "FlyVelocity"
+        bodyVelocity.MaxForce = Vector3.new(9e9, 9e9, 9e9)
+        bodyVelocity.Velocity = Vector3.new(0, 0, 0)
+        bodyVelocity.Parent = rootPart
+        
+        local bodyGyro = Instance.new("BodyGyro")
+        bodyGyro.Name = "FlyGyro"
+        bodyGyro.MaxTorque = Vector3.new(9e9, 9e9, 9e9)
+        bodyGyro.P = 9e4
+        bodyGyro.Parent = rootPart
+        
+        local userInputService = game:GetService("UserInputService")
+        
+        spawn(function()
+            while flying do
+                local camera = workspace.CurrentCamera
+                bodyGyro.CFrame = camera.CFrame
+                
+                local moveDirection = Vector3.new(0, 0, 0)
+                
+                if userInputService:IsKeyDown(Enum.KeyCode.W) then
+                    moveDirection = moveDirection + (camera.CFrame.LookVector * 2)
+                end
+                if userInputService:IsKeyDown(Enum.KeyCode.S) then
+                    moveDirection = moveDirection - (camera.CFrame.LookVector * 2)
+                end
+                if userInputService:IsKeyDown(Enum.KeyCode.A) then
+                    moveDirection = moveDirection - (camera.CFrame.RightVector * 2)
+                end
+                if userInputService:IsKeyDown(Enum.KeyCode.D) then
+                    moveDirection = moveDirection + (camera.CFrame.RightVector * 2)
+                end
+                if userInputService:IsKeyDown(Enum.KeyCode.Space) then
+                    moveDirection = moveDirection + Vector3.new(0, 2, 0)
+                end
+                if userInputService:IsKeyDown(Enum.KeyCode.LeftShift) then
+                    moveDirection = moveDirection - Vector3.new(0, 2, 0)
+                end
+                
+                bodyVelocity.Velocity = moveDirection * 50
+                wait()
+            end
+        end)
+    else
+        FlyButton.Text = "Fly: OFF"
+        FlyButton.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
+        
+        if rootPart:FindFirstChild("FlyVelocity") then
+            rootPart.FlyVelocity:Destroy()
+        end
+        if rootPart:FindFirstChild("FlyGyro") then
+            rootPart.FlyGyro:Destroy()
+        end
+    end
+end
+
+-- Función NoClip
+local function toggleNoClip()
+    noclipping = not noclipping
+    if noclipping then
+        NoClipButton.Text = "NoClip: ON"
+        NoClipButton.BackgroundColor3 = Color3.fromRGB(0, 255, 0)
+        
+        spawn(function()
+            while noclipping do
+                for _, part in pairs(character:GetDescendants()) do
+                    if part:IsA("BasePart") then
+                        part.CanCollide = false
+                    end
+                end
+                wait()
+            end
+        end)
+    else
+        NoClipButton.Text = "NoClip: OFF"
+        NoClipButton.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
+        
+        for _, part in pairs(character:GetDescendants()) do
+            if part:IsA("BasePart") and part.Name ~= "HumanoidRootPart" then
+                part.CanCollide = true
+            end
+        end
+    end
+end
+
+-- [3] CONFIGURACIÓN DE BOTONES
+
+-- Botón Speed
+SpeedButton.Parent = MainFrame
+SpeedButton.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
+SpeedButton.Position = UDim2.new(0.1, 0, 0.15, 0)
+SpeedButton.Size = UDim2.new(0.8, 0, 0, 50)
+SpeedButton.Font = Enum.Font.SourceSansBold
+SpeedButton.Text = "Speed: OFF"
+SpeedButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+SpeedButton.TextSize = 18
+SpeedButton.MouseButton1Click:Connect(toggleSpeed)
+
+-- Botón Jump
+JumpButton.Parent = MainFrame
+JumpButton.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
+JumpButton.Position = UDim2.new(0.1, 0, 0.3, 0)
+JumpButton.Size = UDim2.new(0.8, 0, 0, 50)
+JumpButton.Font = Enum.Font.SourceSansBold
+JumpButton.Text = "Jump: OFF"
+JumpButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+JumpButton.TextSize = 18
+JumpButton.MouseButton1Click:Connect(toggleJump)
+
+-- Botón Fly
+FlyButton.Parent = MainFrame
+FlyButton.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
+FlyButton.Position = UDim2.new(0.1, 0, 0.45, 0)
+FlyButton.Size = UDim2.new(0.8, 0, 0, 50)
+FlyButton.Font = Enum.Font.SourceSansBold
+FlyButton.Text = "Fly: OFF"
+FlyButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+FlyButton.TextSize = 18
+FlyButton.MouseButton1Click:Connect(toggleFly)
+
+-- Botón NoClip
+NoClipButton.Parent = MainFrame
+NoClipButton.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
+NoClipButton.Position = UDim2.new(0.1, 0, 0.6, 0)
+NoClipButton.Size = UDim2.new(0.8, 0, 0, 50)
+NoClipButton.Font = Enum.Font.SourceSansBold
+NoClipButton.Text = "NoClip: OFF"
+NoClipButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+NoClipButton.TextSize = 18
+NoClipButton.MouseButton1Click:Connect(toggleNoClip)
+
+-- Botón Cerrar
+CloseButton.Parent = MainFrame
+CloseButton.BackgroundColor3 = Color3.fromRGB(255, 0, 0)
+CloseButton.Position = UDim2.new(0.1, 0, 0.85, 0)
+CloseButton.Size = UDim2.new(0.8, 0, 0, 40)
+CloseButton.Font = Enum.Font.SourceSansBold
+CloseButton.Text = "CERRAR"
+CloseButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+CloseButton.TextSize = 18
+CloseButton.MouseButton1Click:Connect(function()
+    ScreenGui:Destroy()
+end)
+
+-- Mensaje de confirmación
+game.StarterGui:SetCore("SendNotification", {
+    Title = "Royer_Creator";
+    Text = "Script cargado exitosamente!";
+    Duration = 5;
+})
+
+print("===========================================")
+print("ROYER_CREATOR - Script cargado")
+print("===========================================")
